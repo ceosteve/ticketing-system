@@ -1,0 +1,144 @@
+import os.path
+import random
+import csv
+
+class SeatBookingSystem:
+
+    def __init__(self):
+        self.seat_map = self.create_seat_map()
+        self.booked_seats = []
+        self.csv_file = "booked_seats.csv"
+        self.load_booked_seats()
+
+    def create_seat_map(self):
+        seat_map = {}
+        for section_num in range(1,21):
+            section_key = section_num
+            seat_map[section_key]= {
+                "upper": list(range(1,301)),
+                "middle": list(range(1,301)),
+                "lower": list(range(1,401))
+            }
+        return seat_map
+
+
+    def generate_random_seat(self):
+        section = random.choice(list(self.seat_map.keys()))
+        segment = random.choice(list(self.seat_map[section].keys()))
+        available_seats = self.seat_map[section][segment]
+
+        if not available_seats:
+            return self.generate_random_seat()
+
+
+        seat_number = random.choice(available_seats)
+        available_seats.remove(seat_number)
+
+        return [section, segment, seat_number]
+
+
+    def booking_seat(self):
+        while True:
+            book_a_seat = input("want to book a seat? yes/no:").lower()
+            if book_a_seat == "yes":
+                seat = self.generate_random_seat()
+                self.booked_seats.append(seat)
+                print(f"The seat you have booked is {seat[2]} in segment {seat[1]} of section {seat[0]}")
+            elif book_a_seat == "no":
+                print("Thank you for visiting this site")
+                exit()
+            else:
+                print("enter correct option")
+
+            self.save_booked_seats()
+            self.booked_seats.clear()
+
+    def save_booked_seats(self):
+        file_exists = os.path.exists(self.csv_file)
+        with open(self.csv_file, "a", newline ="") as file:
+            writer = csv.writer(file)
+            if not file_exists or os.stat(self.csv_file).st_size==0:
+                writer.writerow(['SECTION', 'SEGMENT','SEAT_NUMBER'])
+            writer.writerows(self.booked_seats)
+        print("Booked seats information saved successfully")
+
+
+    def load_booked_seats(self):
+        if not self.csv_file or not os.path.exists(self.csv_file):
+            return
+
+        with open(self.csv_file, "r") as file:
+            reader = csv.reader(file)
+            next(reader, None)
+            for row in reader:
+                try:
+                    section = int(row[0])
+                    segment = row[1]
+                    seat_number = int(row[2])
+                except ValueError:
+                    print(f"skipping invalid row in csv :{row}")
+                    continue
+
+                if seat_number in self.seat_map[section][segment]:
+                    self.seat_map[section][segment].remove(seat_number)
+
+
+class TicketPayment(SeatBookingSystem):
+    def __init__(self):
+        super().__init__()
+
+        self.ticket_price = 300
+        self.total_payable = 0
+
+    def booking_seat(self):
+        while True:
+            book_a_seat = input("want to book a seat? yes/no:").lower()
+            if book_a_seat == "yes":
+                tickets_quantity = int(input("How many tickets do you wan to purchase? "))
+
+                for _ in range(tickets_quantity):
+                    seat = self.generate_random_seat()
+                    self.booked_seats.append(seat)
+                    print(f"The seat you have booked is {seat[2]} in segment {seat[1]} of section {seat[0]}")
+
+                pay_ticket = input("Do you want to proceed to payment? yes/no:  ")
+                if pay_ticket == "yes":
+                    self.finalize_booking()
+
+            elif book_a_seat == "no":
+                print("Thank you for visiting this site")
+                exit()
+
+            else:
+                print("enter correct option( yes/no)")
+
+
+    def make_payment(self):
+        if not self.booked_seats:
+            print("you have not made any bookings yet!")
+            return
+
+        tickets_num = len(self.booked_seats)
+        tickets_cost = tickets_num * self.ticket_price
+        self.total_payable += tickets_cost
+        print(f"payment done successfully, your tickets cost KES {tickets_cost}")
+
+    def finalize_booking(self):
+        self.make_payment()
+        self.save_booked_seats()
+        self.booked_seats.clear()
+
+
+user1 = TicketPayment()
+user1.booking_seat()
+
+# add display of issued ticket
+# prompt user to pay amount based on number of tickets
+
+
+
+
+
+
+
+
