@@ -10,7 +10,6 @@ logging.basicConfig(
     filename= "tickets_data.log",
     level= logging.INFO,
     format= "%(asctime)s - %(levelname)s - %(message)s"
-
     )
 
 
@@ -23,6 +22,7 @@ class SeatBookingSystem:
         self.users = {}
         self.logged_in_user = None
         self.load_booked_seats()
+        self.load_users()
 
 
 #Generate password
@@ -35,7 +35,7 @@ class SeatBookingSystem:
             print("Account already exists")
             return False
         self.users[email] = self.hash_password(password)
-        logging.info(f"new account created{self.users['email']}")
+        logging.info(f"new account created{email}")
         print("Account created successfully")
 
 
@@ -48,11 +48,13 @@ class SeatBookingSystem:
 
 
     def save_users_to_file(self):
+        file_exists = os.path.exists(self.users_file)
         with open(self.users_file, "a", newline="") as file:
             writer = csv.writer(file)
-            writer.writerow(['email', 'password'])
+            if not file_exists or os.stat(self.users_file).st_size==0:
+                writer.writerow(['email', 'password'])
             for email, pswd in  self.users.items():
-                writer.writerows([email,pswd])
+                writer.writerow([email,pswd])
         logging.info("user data saved to csv file")
 
 
@@ -89,7 +91,7 @@ class SeatBookingSystem:
         seat_number = random.choice(available_seats)
         available_seats.remove(seat_number)
 
-        ticket_id = str(uuid.uuid4()[:8]) # this creates an 8 character ID
+        ticket_id = str(uuid.uuid4())[:8] # this creates an 8 character ID
 
         return [section, segment, seat_number, ticket_id]
 
@@ -130,6 +132,9 @@ class SeatBookingSystem:
             reader = csv.reader(file)
             next(reader, None)
             for row in reader:
+                if len(row)<4:
+                    # print(f"skipping invalid row in csv:{row}")
+                    continue
                 try:
                     section = int(row[0])
                     segment = row[1]
@@ -163,9 +168,9 @@ class TicketPayment(SeatBookingSystem):
                     self.booked_seats.append(seat)
                     print(f"The seat you have booked is {seat[2]} in segment {seat[1]} of section {seat[0]}")
 
-                pay_ticket = input("Do you want to proceed to payment? yes/no:  ")
-                if pay_ticket == "yes":
-                    self.finalize_booking()
+            pay_ticket = input("Do you want to proceed to payment? yes/no:  ")
+            if pay_ticket == "yes":
+                self.finalize_booking()
 
             elif book_a_seat == "no":
                 print("Thank you for visiting this site")
@@ -191,15 +196,37 @@ class TicketPayment(SeatBookingSystem):
         self.save_booked_seats()
         self.booked_seats.clear()
 
+def start_system():
+    system = TicketPayment()
 
-user1 = TicketPayment()
-user1.booking_seat()
+    while True:
+        print("\n 1. Create Account\n 2. Login\n 3. Exit")
+
+        choice = input("Enter choice (1-3): ")
+        if choice == "1":
+            email = input("enter your email: ").strip()
+            password = input("enter your password: ").strip()
+            system.create_account(email,password)
+
+        elif choice == "2":
+            email = input("enter your email: ").strip()
+            password = input("enter your password: ").strip()
+            system.login(email, password)
+
+            if system.logged_in_user:
+                system.booking_seat()
+
+        elif choice == "3":
+            print("Goodbye")
+            break
+
+        else:
+            print("invalid option!")
+
+start_system()
 
 
 
-
-# add display of issued ticket
-# prompt user to pay amount based on number of tickets
 
 
 
