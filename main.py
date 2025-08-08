@@ -3,9 +3,18 @@ import os.path
 import random
 import csv
 import uuid
+import  logging
+
+
+logging.basicConfig(
+    filename= "tickets_data.log",
+    level= logging.INFO,
+    format= "%(asctime)s - %(levelname)s - %(message)s"
+
+    )
+
 
 class SeatBookingSystem:
-
     def __init__(self):
         self.seat_map = self.create_seat_map()
         self.booked_seats = []
@@ -22,9 +31,11 @@ class SeatBookingSystem:
 
     def create_account(self, email, password):
         if email in self.users:
+            logging.warning("User tried creating an account that already exists")
             print("Account already exists")
             return False
         self.users[email] = self.hash_password(password)
+        logging.info(f"new account created{self.users['email']}")
         print("Account created successfully")
 
 
@@ -32,7 +43,9 @@ class SeatBookingSystem:
         hashed = self.hash_password(password)
         if self.users.get(email)==hashed:
             self.logged_in_user = email
+            logging.info("A user logged in")
             print("Login successful")
+
 
     def save_users_to_file(self):
         with open(self.users_file, "a", newline="") as file:
@@ -40,6 +53,7 @@ class SeatBookingSystem:
             writer.writerow(['email', 'password'])
             for email, pswd in  self.users.items():
                 writer.writerows([email,pswd])
+        logging.info("user data saved to csv file")
 
 
     def load_users(self):
@@ -96,6 +110,7 @@ class SeatBookingSystem:
             self.save_booked_seats()
             self.booked_seats.clear()
 
+
     def save_booked_seats(self):
         file_exists = os.path.exists(self.csv_file)
         with open(self.csv_file, "a", newline ="") as file:
@@ -103,6 +118,7 @@ class SeatBookingSystem:
             if not file_exists or os.stat(self.csv_file).st_size==0:
                 writer.writerow(['SECTION', 'SEGMENT','SEAT_NUMBER', 'TICKET_ID'])
             writer.writerows(self.booked_seats)
+        logging.info("Booked seats info saved")
         print("Booked seats information saved successfully")
 
 
@@ -127,12 +143,14 @@ class SeatBookingSystem:
                     self.seat_map[section][segment].remove(seat_number)
 
 
+
 class TicketPayment(SeatBookingSystem):
     def __init__(self):
         super().__init__()
 
         self.ticket_price = 300
         self.total_payable = 0
+
 
     def booking_seat(self):
         while True:
@@ -155,7 +173,7 @@ class TicketPayment(SeatBookingSystem):
 
             else:
                 print("enter correct option( yes/no)")
-
+            logging.info(f" user booked seats and paid for them")
 
     def make_payment(self):
         if not self.booked_seats:
@@ -166,6 +184,7 @@ class TicketPayment(SeatBookingSystem):
         tickets_cost = tickets_num * self.ticket_price
         self.total_payable += tickets_cost
         print(f"payment done successfully, your tickets cost KES {tickets_cost}")
+
 
     def finalize_booking(self):
         self.make_payment()
