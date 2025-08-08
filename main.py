@@ -159,22 +159,30 @@ class TicketPayment(SeatBookingSystem):
 
     def booking_seat(self):
         while True:
-            book_a_seat = input("want to book a seat? yes/no:").lower()
-            if book_a_seat == "yes":
-                tickets_quantity = int(input("How many tickets do you wan to purchase? "))
+            try:
+                book_a_seat = input("want to book a seat? yes/no:").lower()
+                if book_a_seat == "yes":
+                    tickets_quantity = int(input("How many tickets do you wan to purchase? "))
 
-                for _ in range(tickets_quantity):
-                    seat = self.generate_random_seat()
-                    self.booked_seats.append(seat)
-                    print(f"The seat you have booked is {seat[2]} in segment {seat[1]} of section {seat[0]}")
+                    for _ in range(tickets_quantity):
+                        seat = self.generate_random_seat()
+                        self.booked_seats.append(seat)
+                        print(f"The seat you have booked is {seat[2]} in segment {seat[1]} of section {seat[0]}")
+                elif book_a_seat == "no":
+                    print("Thank you for visiting this site")
+                    exit()
 
-            pay_ticket = input("Do you want to proceed to payment? yes/no:  ")
-            if pay_ticket == "yes":
-                self.finalize_booking()
+            except ValueError:
+                logging.error("User entered wrong choice for booking a seat")
+                print("Enter choice yes/no")
 
-            elif book_a_seat == "no":
-                print("Thank you for visiting this site")
-                exit()
+            try:
+                pay_ticket = input("Do you want to proceed to payment? yes/no: ")
+                if pay_ticket == "yes":
+                    self.finalize_booking()
+
+            except ValueError:
+                print("Invalid choice. Please enter yes/no")
 
             else:
                 print("enter correct option( yes/no)")
@@ -196,6 +204,7 @@ class TicketPayment(SeatBookingSystem):
         self.save_booked_seats()
         self.booked_seats.clear()
 
+
 def start_system():
     system = TicketPayment()
 
@@ -215,6 +224,7 @@ def start_system():
 
             if system.logged_in_user:
                 system.booking_seat()
+                system.save_users_to_file()
 
         elif choice == "3":
             print("Goodbye")
