@@ -1,6 +1,8 @@
+import hashlib
 import os.path
 import random
 import csv
+import uuid
 
 class SeatBookingSystem:
 
@@ -8,7 +10,46 @@ class SeatBookingSystem:
         self.seat_map = self.create_seat_map()
         self.booked_seats = []
         self.csv_file = "booked_seats.csv"
+        self.users_file = "users.csv"
+        self.users = {}
+        self.logged_in_user = None
         self.load_booked_seats()
+
+
+#Generate password
+    def hash_password(self, password):
+        return hashlib.sha256(password.encode()).hexdigest()
+
+    def create_account(self, email, password):
+        if email in self.users:
+            print("Account already exists")
+            return False
+        self.users[email] = self.hash_password(password)
+        print("Account created successfully")
+
+
+    def login(self,email,password):
+        hashed = self.hash_password(password)
+        if self.users.get(email)==hashed:
+            self.logged_in_user = email
+            print("Login successful")
+
+    def save_users_to_file(self):
+        with open(self.users_file, "a", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(['email', 'password'])
+            for email, pswd in  self.users.items():
+                writer.writerows([email,pswd])
+
+
+    def load_users(self):
+        if not os.path.exists(self.users_file):
+            return
+        with open(self.users_file, "r") as file:
+            reader = csv.DictReader(file)
+            for row in reader:
+                self.users[row['email']] = row['password']
+
 
     def create_seat_map(self):
         seat_map = {}
@@ -34,7 +75,9 @@ class SeatBookingSystem:
         seat_number = random.choice(available_seats)
         available_seats.remove(seat_number)
 
-        return [section, segment, seat_number]
+        ticket_id = str(uuid.uuid4()[:8]) # this creates an 8 character ID
+
+        return [section, segment, seat_number, ticket_id]
 
 
     def booking_seat(self):
@@ -58,7 +101,7 @@ class SeatBookingSystem:
         with open(self.csv_file, "a", newline ="") as file:
             writer = csv.writer(file)
             if not file_exists or os.stat(self.csv_file).st_size==0:
-                writer.writerow(['SECTION', 'SEGMENT','SEAT_NUMBER'])
+                writer.writerow(['SECTION', 'SEGMENT','SEAT_NUMBER', 'TICKET_ID'])
             writer.writerows(self.booked_seats)
         print("Booked seats information saved successfully")
 
@@ -75,6 +118,7 @@ class SeatBookingSystem:
                     section = int(row[0])
                     segment = row[1]
                     seat_number = int(row[2])
+                    ticket_id= row[3]
                 except ValueError:
                     print(f"skipping invalid row in csv :{row}")
                     continue
@@ -131,6 +175,9 @@ class TicketPayment(SeatBookingSystem):
 
 user1 = TicketPayment()
 user1.booking_seat()
+
+
+
 
 # add display of issued ticket
 # prompt user to pay amount based on number of tickets
