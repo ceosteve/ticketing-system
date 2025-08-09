@@ -50,11 +50,11 @@ class SeatBookingSystem:
     def save_users_to_file(self):
         file_exists = os.path.exists(self.users_file)
         with open(self.users_file, "a", newline="") as file:
-            writer = csv.writer(file)
+            writer = csv.DictWriter(file)
             if not file_exists or os.stat(self.users_file).st_size==0:
-                writer.writerow(['email', 'password'])
+                writer.writeheader()
             for email, pswd in  self.users.items():
-                writer.writerow([email,pswd])
+                writer.writerows([email,pswd])
         logging.info("user data saved to csv file")
 
 
@@ -188,6 +188,7 @@ class TicketPayment(SeatBookingSystem):
                 print("enter correct option( yes/no)")
             logging.info(f" user booked seats and paid for them")
 
+
     def make_payment(self):
         if not self.booked_seats:
             print("you have not made any bookings yet!")
@@ -196,7 +197,7 @@ class TicketPayment(SeatBookingSystem):
         tickets_num = len(self.booked_seats)
         tickets_cost = tickets_num * self.ticket_price
         self.total_payable += tickets_cost
-        print(f"payment done successfully, your tickets cost KES {tickets_cost}")
+        print(f"payment done successfully, your ticket(s) cost KES {tickets_cost}")
 
 
     def finalize_booking(self):
@@ -238,7 +239,7 @@ start_system()
 
 
 
-
+ 
 
 
 
